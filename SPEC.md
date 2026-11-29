@@ -35,19 +35,29 @@ rejestruje trasę (bez GPS) i liczy dystans, spalanie, zużyte paliwo i jego kos
 - Używane: 0C obroty, 0D prędkość, 10 przepływ powietrza (MAF), 24 lambda, 4F skala lambdy (32).
 - Dystans: prędkość całkowana w czasie.
 - Paliwo: l/h = MAF / (14,5 * lambda) * 3600 / 835. To szacunek.
-- Lambda 0 (zimny start): powietrze jest sumowane, a paliwo doliczane proporcją z reszty trasy
-  (zanim będzie dość danych, przy założonej lambdzie 3,5).
+- Lambda 0 (zimny start): powietrze jest sumowane osobno dla postoju i jazdy. Postój liczony
+  przy lambdzie 4,7, jazda proporcją z pomiarów w ruchu (zanim będzie ich dość: lambda 3,5).
+  Chwilowe spalanie jest wtedy oznaczone znakiem ≈.
 - Lambda na końcu skali: odcięcie paliwa, spalanie 0.
 - Korekta spalania w ustawieniach, kalibrowana tankowaniami "do pełna".
 - Silnik wyłączony: obroty 0 lub brak odpowiedzi przez 8 s.
 
+## DPF (tylko odczyt)
+- Widok w aucie przełączany przyciskiem „DPF”, powrót przyciskiem „Trasa”. Dwa ekrany zamiast
+  zakładek, bo zmiana danych w zakładce nie liczy się jako odświeżenie.
+- UDS 22 do adresu 7E0, co 5 s. Adresy i przeliczniki w `dpf/Dpf.kt`.
+- Wypalanie: status 2087 różny od zera albo dotrysk 2/3 różny od zera; koniec po 60 s bez nich.
+- Szacunek do następnego wypalania: tempo przybywania sadzy do progu 24 g.
+- Dziennik DPF w telefonie do weryfikacji powyższych założeń.
+- Bez wymuszania wypalania (zapis do sterownika), decyzja odłożona.
+
 ## Etapy
 1. Aplikacja testowa w Android Auto. ZALICZONE.
 2. Połączenie BLE, odczyt danych, log diagnostyczny. ZALICZONE.
-3. Liczenie spalania, dashboard, historia, ustawienia.  <- TERAZ (test w aucie)
-4. Kalibracja i poprawki po jazdach.
+3. Liczenie spalania, dashboard, historia, ustawienia. ZALICZONE 2026-11-29.
+4. Widok DPF i poprawka zimnego startu.  <- TERAZ (test w aucie)
 
 ## Otwarte
-- Wartość korekty spalania.
-- Czy Android pozwala uruchomić usługę przyciskiem w aucie przy zamkniętej aplikacji w telefonie.
-- Jak dobry jest szacunek podczas zimnego startu.
+- Wartość korekty spalania (porównanie z deską od tego samego momentu albo tankowania).
+- Jak sterownik zgłasza wypalanie i czy sadza obliczona spada na bieżąco.
+- Rzeczywisty próg rozpoczęcia wypalania.

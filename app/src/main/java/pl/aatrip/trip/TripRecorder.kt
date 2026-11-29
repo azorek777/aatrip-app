@@ -54,8 +54,14 @@ class TripRecorder(
                     // Paliwo liczone z bieżącego odczytu, powietrze z tego samego.
                     trip.measuredLiters += rate * seconds / 3600.0
                     trip.measuredAirGrams += s.mafGramsPerSecond * seconds
-                } else {
+                    if (s.speedKmh > 0) {
+                        trip.movingLiters += rate * seconds / 3600.0
+                        trip.movingAirGrams += s.mafGramsPerSecond * seconds
+                    }
+                } else if (s.speedKmh > 0) {
                     trip.unmeasuredAirGrams += air
+                } else {
+                    trip.idleUnmeasuredAirGrams += air
                 }
             }
         }
@@ -89,11 +95,17 @@ class TripRecorder(
         forgetSamples()
     }
 
-    /** Wygładzone spalanie chwilowe w l/h. */
+    /** Wygładzone spalanie chwilowe w l/h; bez sondy szacowane z przepływu powietrza. */
     fun currentLitersPerHour(): Double? {
-        val values = recent.mapNotNull { it.litersPerHour }
-        return if (values.isEmpty()) null else values.sum() / values.size * (current?.fuelFactor ?: 1.0)
+        if (recent.isEmpty()) return null
+        val sum = recent.sumOf {
+            it.litersPerHour ?: Trip.estimatedLitersPerHour(it.mafGramsPerSecond, it.speedKmh)
+        }
+        return sum / recent.size * (current?.fuelFactor ?: 1.0)
     }
+
+    /** Czy chwilowe spalanie jest teraz szacunkiem bez sondy. */
+    val currentIsEstimate: Boolean get() = recent.any { it.litersPerHour == null }
 
     fun currentSpeedKmh(): Double? =
         if (recent.isEmpty()) null else recent.sumOf { it.speedKmh }.toDouble() / recent.size

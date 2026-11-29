@@ -8,11 +8,16 @@ import pl.aatrip.AppSettings
 import pl.aatrip.ble.ElmBleClient
 import pl.aatrip.ble.connectAndOpen
 import pl.aatrip.ble.findScanner
+import pl.aatrip.dpf.DpfHub
+import pl.aatrip.dpf.DpfReading
+import pl.aatrip.dpf.DpfValue
 import pl.aatrip.obd.Obd
 
 /**
  * Wątek usługi: utrzymuje połączenie ze skanerem, czyta silnik i przekazuje
- * odczyty do nagrywania. Wysyła tylko polecenia AT i zapytania trybu 01.
+ * odczyty do nagrywania i monitora DPF. Niczego w sterowniku nie zapisuje: wysyła
+ * polecenia AT, zapytania trybu 01 i odczyty 22, a gdy sterownik ich odmówi,
+ * prosi o rozszerzoną sesję diagnostyczną (1003).
  */
 class EngineReader(private val context: Context) : Thread("EngineReader") {
 
@@ -91,6 +96,7 @@ class EngineReader(private val context: Context) : Thread("EngineReader") {
         var lastRunning = SystemClock.elapsedRealtime()
         var lastSaved = 0L
         var engineWasOff = false
+        var lastDpf = 0L
 
         while (!stopped && client.isConnected) {
             val answer = client.send(Obd.command(0x0C), 3000)
@@ -108,6 +114,7 @@ class EngineReader(private val context: Context) : Thread("EngineReader") {
                     engineWasOff = true
                     report("silnik wyłączony")
                     pauseTrip()
+                    DpfHub.onEngineOff(context)
                 }
                 // Po minucie postoju pytamy rzadziej.
                 sleep(if (offMs > 60_000) 5000L else 1000L)
@@ -156,6 +163,33 @@ class EngineReader(private val context: Context) : Thread("EngineReader") {
                 TripRepository.save(context)
                 lastSaved = sample.monoMs
             }
+
+            if (SystemClock.elapsedRealtime() - lastDpf >= DPF_EVERY_MS) {
+                readDpf(client)
+                lastDpf = SystemClock.elapsedRealtime()
+            }
+        }
+    }
+
+    /** Jedna runda odczytów DPF: adres sterownika silnika, a potem powrót do ogólnego. */
+    private fun readDpf(client: ElmBleClient) {
+        if (client.send("ATSH7E0", 1000) == null) return
+        try {
+            val values = mutableMapOf<DpfValue, Double>()
+            var sessionRequested = false
+            for (value in DpfValue.entries) {
+                if (stopped) return
+                var answer = client.send(value.command, 1000)
+                if (!sessionRequested && answer != null && DpfValue.needsExtendedSession(answer)) {
+                    sessionRequested = true
+                    client.send("1003", 1000)
+                    answer = client.send(value.command, 1000)
+                }
+                answer?.let { value.parse(it) }?.let { values[value] = it }
+            }
+            if (values.isNotEmpty() && !stopped) DpfHub.onReading(context, DpfReading(values))
+        } finally {
+            if (!stopped && client.send("ATSH7DF", 1000) == null) client.send("ATSH7DF", 1000)
         }
     }
 
@@ -186,6 +220,7 @@ class EngineReader(private val context: Context) : Thread("EngineReader") {
         const val RETRY_MS = 5000L
         const val ENGINE_OFF_MS = 8000L
         const val SAVE_EVERY_MS = 5000L
+        const val DPF_EVERY_MS = 5000L
         const val MAX_SILENT = 5
     }
 }

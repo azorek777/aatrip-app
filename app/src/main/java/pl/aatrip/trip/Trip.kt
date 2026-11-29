@@ -14,19 +14,25 @@ data class Trip(
     /** Paliwo policzone w chwilach, gdy sonda lambda podawała wynik. */
     var measuredLiters: Double = 0.0,
     var measuredAirGrams: Double = 0.0,
-    /** Powietrze zassane, gdy sonda jeszcze nie działała (zimny silnik). */
+    /** Powietrze zassane w ruchu, gdy sonda jeszcze nie działała (zimny silnik). */
     var unmeasuredAirGrams: Double = 0.0,
     var paused: Boolean = true,
+    /** Część pomiarów z jazdy, bo na postoju mieszanka jest dużo uboższa. */
+    var movingLiters: Double = 0.0,
+    var movingAirGrams: Double = 0.0,
+    /** Powietrze zassane na postoju bez działającej sondy. */
+    var idleUnmeasuredAirGrams: Double = 0.0,
 ) {
-    /** Litry na gram powietrza: z tej trasy, a zanim będzie dość danych, założone. */
-    private val litersPerGramOfAir: Double
-        get() = if (measuredAirGrams >= MIN_MEASURED_AIR) {
-            measuredLiters / measuredAirGrams
+    /** Litry na gram powietrza w ruchu: z tej trasy, a zanim będzie dość danych, założone. */
+    private val movingLitersPerGram: Double
+        get() = if (movingAirGrams >= MIN_MEASURED_AIR) {
+            movingLiters / movingAirGrams
         } else {
-            DEFAULT_LITERS_PER_GRAM
+            MOVING_LITERS_PER_GRAM
         }
 
-    private val rawEstimatedLiters: Double get() = unmeasuredAirGrams * litersPerGramOfAir
+    private val rawEstimatedLiters: Double
+        get() = unmeasuredAirGrams * movingLitersPerGram + idleUnmeasuredAirGrams * IDLE_LITERS_PER_GRAM
 
     val liters: Double get() = (measuredLiters + rawEstimatedLiters) * fuelFactor
 
@@ -48,7 +54,16 @@ data class Trip(
     companion object {
         const val MIN_MEASURED_AIR = 200.0
 
-        /** Założenie na zimny start: lambda 3,5, AFR 14,5, 835 g oleju napędowego na litr. */
-        const val DEFAULT_LITERS_PER_GRAM = 1.0 / (14.5 * 3.5 * 835.0)
+        /*
+         * Założenia na zimny start, z logu tego auta (AFR 14,5, 835 g oleju na litr):
+         * w ruchu lambda 3,5, na zimnym biegu jałowym 4,7.
+         */
+        const val MOVING_LITERS_PER_GRAM = 1.0 / (14.5 * 3.5 * 835.0)
+        const val IDLE_LITERS_PER_GRAM = 1.0 / (14.5 * 4.7 * 835.0)
+
+        /** Chwilowe spalanie w l/h, gdy sonda nie podaje wyniku. */
+        fun estimatedLitersPerHour(mafGramsPerSecond: Double, speedKmh: Int): Double =
+            mafGramsPerSecond * 3600.0 *
+                if (speedKmh == 0) IDLE_LITERS_PER_GRAM else MOVING_LITERS_PER_GRAM
     }
 }

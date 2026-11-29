@@ -12,18 +12,22 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import pl.aatrip.dpf.DpfHub
 import pl.aatrip.trip.Format
 import pl.aatrip.trip.LiveState
 import pl.aatrip.trip.TripRepository
 import pl.aatrip.trip.TripService
 
-/** Dashboard w samochodzie: trzy wiersze i przycisk Start albo Zatrzymaj. */
+/** Widok trasy w samochodzie: trzy wiersze, Start albo Zatrzymaj i przejście do DPF. */
 class CarDashboardScreen(carContext: CarContext) : Screen(carContext) {
 
     private val handler = Handler(Looper.getMainLooper())
 
+    private val dpfAlert = DpfAlert(carContext)
+
     private val tick = object : Runnable {
         override fun run() {
+            dpfAlert.check()
             invalidate()
             handler.postDelayed(this, 1000)
         }
@@ -64,12 +68,15 @@ class CarDashboardScreen(carContext: CarContext) : Screen(carContext) {
             if (trip != null) {
                 open = true
                 distance = Format.distance(trip.distanceKm)
-                val now = Format.currentConsumption(recorder.currentLitersPerHour(), recorder.currentSpeedKmh())
+                val value = Format.currentConsumption(recorder.currentLitersPerHour(), recorder.currentSpeedKmh())
+                val now = if (recorder.currentIsEstimate) "≈ $value" else value
                 consumption = now + " / " + Format.average(trip.averagePer100)
                 fuel = Format.fuelAndCost(trip)
             }
         }
+        val burning = DpfHub.use(carContext) { it.burning && it.fresh(System.currentTimeMillis()) }
         val status = when {
+            burning -> "WYPALANIE DPF"
             LiveState.status.isNotEmpty() -> LiveState.status
             open -> "wstrzymana"
             else -> "naciśnij Start"
@@ -85,6 +92,12 @@ class CarDashboardScreen(carContext: CarContext) : Screen(carContext) {
                 Action.Builder()
                     .setTitle(if (open) "Zatrzymaj" else "Start")
                     .setOnClickListener { toggle(open) }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle("DPF")
+                    .setOnClickListener { screenManager.push(CarDpfScreen(carContext)) }
                     .build()
             )
             .build()
