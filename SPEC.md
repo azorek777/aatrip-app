@@ -35,9 +35,11 @@ rejestruje trasę (bez GPS) i liczy dystans, spalanie, zużyte paliwo i jego kos
 - Używane: 0C obroty, 0D prędkość, 10 przepływ powietrza (MAF), 24 lambda, 4F skala lambdy (32).
 - Dystans: prędkość całkowana w czasie.
 - Paliwo: l/h = MAF / (14,5 * lambda) * 3600 / 835. To szacunek.
-- Lambda 0 (zimny start): powietrze jest sumowane osobno dla postoju i jazdy. Postój liczony
-  przy lambdzie 4,7, jazda proporcją z pomiarów w ruchu (zanim będzie ich dość: lambda 3,5).
-  Chwilowe spalanie jest wtedy oznaczone znakiem ≈.
+- Lambda 0 (zimny start): w ruchu powietrze liczone proporcją z pomiarów tej trasy
+  (zanim będzie ich dość: lambda 3,5). Chwilowe spalanie jest wtedy oznaczone znakiem ≈.
+- Postój i toczenie poniżej 10 km/h: minimum zależne od obrotów, 0,60 l/h do 780 obr.,
+  potem +0,15 l/h na każde 100 obr., najwyżej 0,95. Bez sondy na postoju liczone samo minimum.
+  Dopasowane do obserwacji deski (listopad i grudzień 2026). Odcięcie paliwa zostaje zerem.
 - Lambda na końcu skali: odcięcie paliwa, spalanie 0.
 - Korekta spalania w ustawieniach, kalibrowana tankowaniami "do pełna".
 - Silnik wyłączony: obroty 0 lub brak odpowiedzi przez 8 s.

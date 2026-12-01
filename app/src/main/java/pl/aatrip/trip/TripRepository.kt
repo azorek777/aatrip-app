@@ -76,7 +76,7 @@ object TripRepository {
         .put("paused", t.paused)
         .put("movingLiters", t.movingLiters)
         .put("movingAirGrams", t.movingAirGrams)
-        .put("idleUnmeasuredAirGrams", t.idleUnmeasuredAirGrams)
+        .put("idleModelLiters", t.idleModelLiters)
 
     private fun fromJson(o: JSONObject) = Trip(
         startedAt = o.getLong("startedAt"),
@@ -92,7 +92,9 @@ object TripRepository {
         // Trasy sprzed rozdziału na postój i jazdę liczą się tak jak dotąd.
         movingLiters = o.optDouble("movingLiters", o.getDouble("measuredLiters")),
         movingAirGrams = o.optDouble("movingAirGrams", o.getDouble("measuredAirGrams")),
-        idleUnmeasuredAirGrams = o.optDouble("idleUnmeasuredAirGrams", 0.0),
+        // Wersja z etapu 4 zapisywała postój bez sondy jako powietrze (lambda 4,7).
+        idleModelLiters = o.optDouble("idleModelLiters", 0.0) +
+            o.optDouble("idleUnmeasuredAirGrams", 0.0) / (14.5 * 4.7 * 835.0),
     )
 
     private const val TAG = "TripRepository"

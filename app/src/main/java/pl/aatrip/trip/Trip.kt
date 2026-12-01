@@ -20,8 +20,8 @@ data class Trip(
     /** Część pomiarów z jazdy, bo na postoju mieszanka jest dużo uboższa. */
     var movingLiters: Double = 0.0,
     var movingAirGrams: Double = 0.0,
-    /** Powietrze zassane na postoju bez działającej sondy. */
-    var idleUnmeasuredAirGrams: Double = 0.0,
+    /** Paliwo z minimum zależnego od obrotów: postój i toczenie. */
+    var idleModelLiters: Double = 0.0,
 ) {
     /** Litry na gram powietrza w ruchu: z tej trasy, a zanim będzie dość danych, założone. */
     private val movingLitersPerGram: Double
@@ -32,7 +32,7 @@ data class Trip(
         }
 
     private val rawEstimatedLiters: Double
-        get() = unmeasuredAirGrams * movingLitersPerGram + idleUnmeasuredAirGrams * IDLE_LITERS_PER_GRAM
+        get() = unmeasuredAirGrams * movingLitersPerGram + idleModelLiters
 
     val liters: Double get() = (measuredLiters + rawEstimatedLiters) * fuelFactor
 
@@ -41,7 +41,7 @@ data class Trip(
     /** l/100 km; null, dopóki dystans jest zbyt mały, żeby wynik miał sens. */
     val averagePer100: Double? get() = if (distanceKm >= 0.1) liters / distanceKm * 100.0 else null
 
-    /** Jaka część paliwa pochodzi z szacunku bez sondy (0..1). */
+    /** Jaka część paliwa pochodzi z szacunku, a nie z odczytu sondy (0..1). */
     val estimatedShare: Double
         get() {
             val total = measuredLiters + rawEstimatedLiters
@@ -54,16 +54,29 @@ data class Trip(
     companion object {
         const val MIN_MEASURED_AIR = 200.0
 
-        /*
-         * Założenia na zimny start, z logu tego auta (AFR 14,5, 835 g oleju na litr):
-         * w ruchu lambda 3,5, na zimnym biegu jałowym 4,7.
-         */
+        /** Założenie dla jazdy bez sondy: lambda 3,5, AFR 14,5, 835 g oleju na litr. */
         const val MOVING_LITERS_PER_GRAM = 1.0 / (14.5 * 3.5 * 835.0)
-        const val IDLE_LITERS_PER_GRAM = 1.0 / (14.5 * 4.7 * 835.0)
 
-        /** Chwilowe spalanie w l/h, gdy sonda nie podaje wyniku. */
-        fun estimatedLitersPerHour(mafGramsPerSecond: Double, speedKmh: Int): Double =
-            mafGramsPerSecond * 3600.0 *
-                if (speedKmh == 0) IDLE_LITERS_PER_GRAM else MOVING_LITERS_PER_GRAM
+        /** Poniżej tej prędkości obowiązuje minimum zależne od obrotów. */
+        const val SLOW_KMH = 10
+
+        /**
+         * Najmniejsze spalanie pracującego silnika w l/h, dopasowane do deski tego auta:
+         * ok. 0,6 na ciepłym biegu jałowym (700-780 obr.) i ok. 0,9 na zimnym (ok. 1000 obr.).
+         */
+        fun idleLitersPerHour(rpm: Int): Double =
+            (0.60 + (rpm - 780) * 0.0015).coerceIn(0.60, 0.95)
+
+        /** Spalanie przyjęte dla jednego odczytu, w l/h. */
+        fun litersPerHour(s: Sample): Double {
+            val measured = s.litersPerHour
+            return when {
+                measured == null && s.speedKmh == 0 -> idleLitersPerHour(s.rpm)
+                measured == null -> s.mafGramsPerSecond * 3600.0 * MOVING_LITERS_PER_GRAM
+                // Zero to odcięcie paliwa, tam minimum nie obowiązuje.
+                measured > 0 && s.speedKmh < SLOW_KMH -> maxOf(measured, idleLitersPerHour(s.rpm))
+                else -> measured
+            }
+        }
     }
 }

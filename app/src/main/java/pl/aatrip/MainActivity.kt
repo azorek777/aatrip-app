@@ -225,7 +225,7 @@ class MainActivity : Activity() {
             val state = if (open.paused) "Trasa wstrzymana" else "Trwa nagrywanie"
             "$state\n${Format.distance(open.distanceKm)}, średnio ${Format.average(open.averagePer100)}\n" +
                 "${Format.fuelAndCost(open)}\n" +
-                "w tym szacunek bez sondy: ${Format.number(open.estimatedShare * 100, 0)}%"
+                "w tym z szacunku: ${Format.number(open.estimatedShare * 100, 0)}%"
         }
         if (expired) TripRepository.save(this)
         return text

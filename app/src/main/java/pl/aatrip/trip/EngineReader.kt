@@ -140,6 +140,7 @@ class EngineReader(private val context: Context) : Thread("EngineReader") {
                 wallMs = System.currentTimeMillis(),
                 monoMs = SystemClock.elapsedRealtime(),
                 speedKmh = speed,
+                rpm = rpm,
                 mafGramsPerSecond = maf,
                 litersPerHour = rate,
             )

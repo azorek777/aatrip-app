@@ -6,6 +6,7 @@ class Sample(
     /** Zegar monotoniczny, odporny na zmianę godziny w telefonie. */
     val monoMs: Long,
     val speedKmh: Int,
+    val rpm: Int,
     val mafGramsPerSecond: Double,
     /** null, gdy sonda lambda nie podaje wyniku. */
     val litersPerHour: Double?,
@@ -58,10 +59,12 @@ class TripRecorder(
                         trip.movingLiters += rate * seconds / 3600.0
                         trip.movingAirGrams += s.mafGramsPerSecond * seconds
                     }
-                } else if (s.speedKmh > 0) {
-                    trip.unmeasuredAirGrams += air
+                    // Dopłata, gdy sonda na postoju lub przy toczeniu pokazuje za mało.
+                    trip.idleModelLiters += (Trip.litersPerHour(s) - rate) * seconds / 3600.0
+                } else if (s.speedKmh == 0) {
+                    trip.idleModelLiters += Trip.litersPerHour(s) * seconds / 3600.0
                 } else {
-                    trip.idleUnmeasuredAirGrams += air
+                    trip.unmeasuredAirGrams += air
                 }
             }
         }
@@ -95,13 +98,10 @@ class TripRecorder(
         forgetSamples()
     }
 
-    /** Wygładzone spalanie chwilowe w l/h; bez sondy szacowane z przepływu powietrza. */
+    /** Wygładzone spalanie chwilowe w l/h. */
     fun currentLitersPerHour(): Double? {
         if (recent.isEmpty()) return null
-        val sum = recent.sumOf {
-            it.litersPerHour ?: Trip.estimatedLitersPerHour(it.mafGramsPerSecond, it.speedKmh)
-        }
-        return sum / recent.size * (current?.fuelFactor ?: 1.0)
+        return recent.sumOf { Trip.litersPerHour(it) } / recent.size * (current?.fuelFactor ?: 1.0)
     }
 
     /** Czy chwilowe spalanie jest teraz szacunkiem bez sondy. */
