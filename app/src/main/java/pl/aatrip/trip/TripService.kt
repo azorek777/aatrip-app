@@ -35,11 +35,20 @@ class TripService : Service() {
     private val watchdog = object : Runnable {
         override fun run() {
             val settings = AppSettings(this@TripService)
+            var closedTrip: Trip? = null
             val (expired, open) = TripRepository.use(this@TripService) {
+                val before = it.current
                 val closed = it.expire(System.currentTimeMillis(), settings.resumeMs)
+                if (closed) closedTrip = before
                 closed to (it.current != null)
             }
-            if (expired) TripRepository.save(this@TripService)
+            if (expired) {
+                TripRepository.save(this@TripService)
+                TripLog.event(
+                    this@TripService,
+                    "trasa zamknięta po progu wznowienia " + (closedTrip?.let { LogFormat.describe(it) } ?: ""),
+                )
+            }
 
             val lastUse = maxOf(startedMs, reader?.lastEngineMs ?: 0L)
             if (!open && SystemClock.elapsedRealtime() - lastUse > settings.resumeMs) {
@@ -74,6 +83,7 @@ class TripService : Service() {
         handler.removeCallbacksAndMessages(null)
         reader?.shutdown()
         reader = null
+        TripLog.event(this, "usługa zatrzymana")
         wakeLock?.takeIf { it.isHeld }?.release()
         TripRepository.use(this) { it.pause() }
         TripRepository.save(this)
@@ -147,17 +157,21 @@ class TripService : Service() {
                 it.start(System.currentTimeMillis(), settings.pricePerLiter, settings.fuelFactor)
             }
             TripRepository.save(context)
+            TripLog.event(context, "START trasy, cena=${settings.pricePerLiter} korekta=${settings.fuelFactor}")
             return null
         }
 
         /** Zwraca true, jeśli zamknięta trasa trafiła do historii. */
         fun stopTrip(context: Context): Boolean {
+            var summary = "bez otwartej trasy"
             val saved = TripRepository.use(context) {
                 val trip = it.current
+                if (trip != null) summary = LogFormat.describe(trip)
                 it.stop()
                 trip != null && trip.worthKeeping
             }
             TripRepository.save(context)
+            TripLog.event(context, "STOP trasy ręcznie $summary")
             return saved
         }
     }

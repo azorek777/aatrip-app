@@ -44,6 +44,17 @@ rejestruje trasę (bez GPS) i liczy dystans, spalanie, zużyte paliwo i jego kos
 - Korekta spalania w ustawieniach, kalibrowana tankowaniami "do pełna".
 - Silnik wyłączony: obroty 0 lub brak odpowiedzi przez 8 s.
 
+## Dziennik jazdy (do strojenia algorytmu)
+- Każdy odczyt z auta (3-4 na sekundę) trafia do pliku `jazda_log.csv`, także poza nagrywaniem trasy.
+  Kolumny w `trip/LogFormat.kt`: surowe dane (obroty, prędkość, MAF, lambda), spalanie z sondy
+  (`obd_lph`), szacunek bez sondy (`model_lph`), samo powietrze (`powietrze_lph`), wartość użyta
+  (`uzyte_lph`), stan trasy oraz co 10 s temperatury, MAP, obciążenie, przepustnica, napięcie, olej, listwa.
+- Zdarzenia w wierszach zaczynających się od `#`: start i stop trasy, zgaszenie silnika, utrata skanera,
+  notatki z telefonu.
+- Limit 8 MB, po przekroczeniu ginie starsza połowa. Ekran „Dziennik jazdy” w telefonie: notatka,
+  udostępnienie, zapis w Pobranych, czyszczenie.
+- Eksport składa jeden plik: trasy, dziennik jazdy i dziennik DPF.
+
 ## DPF (tylko odczyt)
 - Widok w aucie przełączany przyciskiem „DPF”, powrót przyciskiem „Trasa”. Dwa ekrany zamiast
   zakładek, bo zmiana danych w zakładce nie liczy się jako odświeżenie.
@@ -57,7 +68,7 @@ rejestruje trasę (bez GPS) i liczy dystans, spalanie, zużyte paliwo i jego kos
 1. Aplikacja testowa w Android Auto. ZALICZONE.
 2. Połączenie BLE, odczyt danych, log diagnostyczny. ZALICZONE.
 3. Liczenie spalania, dashboard, historia, ustawienia. ZALICZONE 2026-11-29.
-4. Widok DPF i poprawka zimnego startu.  <- TERAZ (test w aucie)
+4. Widok DPF, minimum spalania z obrotów, dziennik jazdy.  <- TERAZ (test w aucie)
 
 ## Otwarte
 - Wartość korekty spalania (porównanie z deską od tego samego momentu albo tankowania).

@@ -101,6 +101,7 @@ class MainActivity : Activity() {
         trip = label(root, size = 18f)
         live = label(root)
         button(root, "Filtr DPF") { open(DpfActivity::class.java) }
+        button(root, "Dziennik jazdy (do wysłania)") { open(LogActivity::class.java) }
         button(root, "Historia tras") { open(HistoryActivity::class.java) }
         button(root, "Ustawienia") { open(SettingsActivity::class.java) }
         button(root, "Diagnostyka") { open(DiagnosticActivity::class.java) }

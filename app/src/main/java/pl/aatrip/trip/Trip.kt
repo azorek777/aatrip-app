@@ -25,11 +25,11 @@ data class Trip(
 ) {
     /** Litry na gram powietrza w ruchu: z tej trasy, a zanim będzie dość danych, założone. */
     private val movingLitersPerGram: Double
-        get() = if (movingAirGrams >= MIN_MEASURED_AIR) {
-            movingLiters / movingAirGrams
-        } else {
-            MOVING_LITERS_PER_GRAM
-        }
+        get() = learnedLitersPerGram ?: MOVING_LITERS_PER_GRAM
+
+    /** Proporcja nauczona z pomiarów w ruchu na tej trasie; null, dopóki jest ich za mało. */
+    val learnedLitersPerGram: Double?
+        get() = if (movingAirGrams >= MIN_MEASURED_AIR) movingLiters / movingAirGrams else null
 
     private val rawEstimatedLiters: Double
         get() = unmeasuredAirGrams * movingLitersPerGram + idleModelLiters
@@ -67,12 +67,19 @@ data class Trip(
         fun idleLitersPerHour(rpm: Int): Double =
             (0.60 + (rpm - 780) * 0.0015).coerceIn(0.60, 0.95)
 
+        /** Spalanie wynikające tylko z przepływu powietrza przy lambdzie 3,5, w l/h. */
+        fun airLitersPerHour(mafGramsPerSecond: Double): Double =
+            mafGramsPerSecond * 3600.0 * MOVING_LITERS_PER_GRAM
+
+        /** Spalanie, jakie przyjęlibyśmy dla odczytu, gdyby sonda lambda nie działała. */
+        fun withoutProbe(s: Sample): Double =
+            if (s.speedKmh == 0) idleLitersPerHour(s.rpm) else airLitersPerHour(s.mafGramsPerSecond)
+
         /** Spalanie przyjęte dla jednego odczytu, w l/h. */
         fun litersPerHour(s: Sample): Double {
             val measured = s.litersPerHour
             return when {
-                measured == null && s.speedKmh == 0 -> idleLitersPerHour(s.rpm)
-                measured == null -> s.mafGramsPerSecond * 3600.0 * MOVING_LITERS_PER_GRAM
+                measured == null -> withoutProbe(s)
                 // Zero to odcięcie paliwa, tam minimum nie obowiązuje.
                 measured > 0 && s.speedKmh < SLOW_KMH -> maxOf(measured, idleLitersPerHour(s.rpm))
                 else -> measured
