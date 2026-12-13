@@ -59,7 +59,7 @@ class TripRecorder(
                         trip.movingLiters += rate * seconds / 3600.0
                         trip.movingAirGrams += s.mafGramsPerSecond * seconds
                     }
-                    // Dopłata, gdy sonda na postoju lub przy toczeniu pokazuje za mało.
+                    // Różnica między przyjętym spalaniem a sondą: minimum z obrotów i korekta w jeździe.
                     trip.idleModelLiters += (Trip.litersPerHour(s) - rate) * seconds / 3600.0
                 } else if (s.speedKmh == 0) {
                     trip.idleModelLiters += Trip.litersPerHour(s) * seconds / 3600.0

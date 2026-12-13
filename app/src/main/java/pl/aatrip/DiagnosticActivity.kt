@@ -45,6 +45,9 @@ class DiagnosticActivity : Activity() {
         val root = column()
 
         label(root, "Diagnostyka", 26f)
+        button(root, "Skan sterownika: szukaj adresu spalania") {
+            startActivity(Intent(this, ScanActivity::class.java))
+        }
         button(root, "Start diagnostyki") { start() }
         button(root, "Zakończ") { session?.stop() }
         button(root, "Udostępnij log") { shareLog() }

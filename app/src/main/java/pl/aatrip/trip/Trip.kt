@@ -25,7 +25,7 @@ data class Trip(
 ) {
     /** Litry na gram powietrza w ruchu: z tej trasy, a zanim będzie dość danych, założone. */
     private val movingLitersPerGram: Double
-        get() = learnedLitersPerGram ?: MOVING_LITERS_PER_GRAM
+        get() = (learnedLitersPerGram ?: MOVING_LITERS_PER_GRAM) * MOVING_PROBE_FACTOR
 
     /** Proporcja nauczona z pomiarów w ruchu na tej trasie; null, dopóki jest ich za mało. */
     val learnedLitersPerGram: Double?
@@ -57,6 +57,12 @@ data class Trip(
         /** Założenie dla jazdy bez sondy: lambda 3,5, AFR 14,5, 835 g oleju na litr. */
         const val MOVING_LITERS_PER_GRAM = 1.0 / (14.5 * 3.5 * 835.0)
 
+        /**
+         * Korekta wyniku z MAF i lambdy w jeździe. Jazda 13.12.2026 (9 km, 79% z sondy):
+         * deska 7,0, aplikacja 6,42, przy zgodnym postoju. Do zastąpienia ilością wtrysku.
+         */
+        const val MOVING_PROBE_FACTOR = 1.09
+
         /** Poniżej tej prędkości obowiązuje minimum zależne od obrotów. */
         const val SLOW_KMH = 10
 
@@ -73,7 +79,11 @@ data class Trip(
 
         /** Spalanie, jakie przyjęlibyśmy dla odczytu, gdyby sonda lambda nie działała. */
         fun withoutProbe(s: Sample): Double =
-            if (s.speedKmh == 0) idleLitersPerHour(s.rpm) else airLitersPerHour(s.mafGramsPerSecond)
+            if (s.speedKmh == 0) {
+                idleLitersPerHour(s.rpm)
+            } else {
+                airLitersPerHour(s.mafGramsPerSecond) * MOVING_PROBE_FACTOR
+            }
 
         /** Spalanie przyjęte dla jednego odczytu, w l/h. */
         fun litersPerHour(s: Sample): Double {
@@ -82,7 +92,7 @@ data class Trip(
                 measured == null -> withoutProbe(s)
                 // Zero to odcięcie paliwa, tam minimum nie obowiązuje.
                 measured > 0 && s.speedKmh < SLOW_KMH -> maxOf(measured, idleLitersPerHour(s.rpm))
-                else -> measured
+                else -> measured * MOVING_PROBE_FACTOR
             }
         }
     }

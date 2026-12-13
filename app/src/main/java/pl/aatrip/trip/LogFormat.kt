@@ -19,7 +19,7 @@ object LogFormat {
         "powietrze_lph;uzyte_lph;nagrywa;trasa_km;trasa_l;ruch_l_na_kg;" +
         "plyn_C;dolot_C;map_kPa;obciazenie_pct;przepustnica_pct;napiecie_V;olej_C;listwa_kPa"
 
-    const val TRIPS_COLUMNS = "start;ostatnia_aktywnosc;km;litry;litry_z_sondy;litry_z_modelu_obrotow;" +
+    const val TRIPS_COLUMNS = "start;ostatnia_aktywnosc;km;litry;litry_z_sondy;litry_korekt_i_minimum;" +
         "powietrze_ruch_g;powietrze_bez_sondy_g;udzial_szacunku_pct;cena;korekta"
 
     /** Format zegara w wierszach. SimpleDateFormat nie jest bezpieczny wątkowo, więc osobny na wywołanie. */

@@ -55,6 +55,16 @@ rejestruje trasę (bez GPS) i liczy dystans, spalanie, zużyte paliwo i jego kos
   udostępnienie, zapis w Pobranych, czyszczenie.
 - Eksport składa jeden plik: trasy, dziennik jazdy i dziennik DPF.
 
+## Korekta w jeździe
+- Wynik z MAF i lambdy od 10 km/h mnożony przez 1,09 (jazda 13.12.2026: deska 7,0, aplikacja 6,42
+  przy zgodnym postoju). Postój i minimum z obrotów bez korekty. Do zastąpienia ilością wtrysku.
+
+## Skan sterownika (Diagnostyka)
+- Faza 1: odczyt 22 dla 1000-2FFF i F400-F4FF pod 7E0 (sesja 1003, gdy domyślna nie wystarcza),
+  zapis odpowiadających adresów. Faza 2: wartości 1-4 bajtowe czytane w kółko, kierowca na zmianę
+  wolne obroty i ok. 2000 obr. według napisu na ekranie. Tylko na postoju; na koniec 1001.
+- Wynik w `skan_sterownika.txt`, dołączany do eksportu dziennika.
+
 ## DPF (tylko odczyt)
 - Widok w aucie przełączany przyciskiem „DPF”, powrót przyciskiem „Trasa”. Dwa ekrany zamiast
   zakładek, bo zmiana danych w zakładce nie liczy się jako odświeżenie.

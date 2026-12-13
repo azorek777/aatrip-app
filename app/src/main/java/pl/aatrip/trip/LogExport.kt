@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import pl.aatrip.AppSettings
 import pl.aatrip.dpf.DpfHub
+import pl.aatrip.obd.DidScanSession
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -40,6 +41,8 @@ object LogExport {
             TripLog.copyTo(context, w)
             w.write("## DPF\n")
             w.write(DpfHub.logText(context))
+            w.write("\n## SKAN STEROWNIKA\n")
+            w.write(DidScanSession.lastResult(context))
         }
         return file
     }
